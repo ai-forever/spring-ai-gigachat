@@ -1,7 +1,102 @@
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <FindBugsFilter>
-    <Match><Bug pattern="EI_EXPOSE_REP"/></Match>
-    <Match><Bug pattern="EI_EXPOSE_REP2"/></Match>
-    <Match><Bug pattern="EI_EXPOSE_STATIC_REP2"/></Match>
-    <Match><Bug pattern="MS_EXPOSE_REP"/></Match>
+
+    <!--
+        Each exclusion below is justified inline: why the finding is a false positive
+        (or deliberate design) and why a defensive copy is not appropriate.
+        Categories: DI — Spring collaborators, OPT — mutable options,
+        DTO — Jackson DTOs, BLD — builder, CFG — @ConfigurationProperties.
+        Global pattern-only matches were removed; new violations are still caught.
+    -->
+
+    <!-- DI+OPT: Spring collaborator (GigaChatApi, ObservationRegistry) + mutable
+         GigaChatEmbeddingOptions (@Data/@Builder, no toBuilder); defensive copy
+         would break DI lifecycle and change options semantics. -->
+    <Match>
+        <Class name="chat.giga.springai.GigaChatEmbeddingModel"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+
+    <!-- DI+OPT: GigaChatApi / ObservationRegistry collaborators + GigaChatOptions /
+         GigaChatInternalProperties mutable options in constructor. -->
+    <Match>
+        <Class name="chat.giga.springai.GigaChatModel"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+
+    <!-- DI+OPT+BLD: builder fields store references by design; collaborators and
+         mutable options (same rationale as GigaChatModel). -->
+    <Match>
+        <Class name="chat.giga.springai.GigaChatModel$Builder"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+
+    <!-- DI: GigaChatApi, ObservationRegistry collaborators. -->
+    <Match>
+        <Class name="chat.giga.springai.image.GigaChatImageModel"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+
+    <!-- DI: shared ObjectMapper (Jackson 3) — never defensively copied. -->
+    <Match>
+        <Class name="chat.giga.springai.api.auth.bearer.GigaChatOAuthClient"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+
+    <!-- DI: RetryTemplate delegate — shared collaborator. -->
+    <Match>
+        <Class name="chat.giga.springai.support.GigaRetryTemplate"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+
+    <!-- OPT: FunctionCallParam inside GigaChatOptions$AbstractBuilder —
+         mutable-by-design option. -->
+    <Match>
+        <Class name="chat.giga.springai.GigaChatOptions$AbstractBuilder"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+
+    <!-- DTO: Jackson-deserialized record; List component may be null;
+         defensive copy in accessor (List.copyOf rejects nulls). -->
+    <Match>
+        <Class name="chat.giga.springai.api.chat.completion.CompletionRequest$FunctionDescription"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+
+    <!-- DTO: Jackson-deserialized record; List attachments may be null. -->
+    <Match>
+        <Class name="chat.giga.springai.api.chat.completion.CompletionRequest$Message"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+
+    <!-- DTO: Jackson-deserialized record; List data may be null. -->
+    <Match>
+        <Class name="chat.giga.springai.api.chat.file.UploadedFilesResponse"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+
+    <!-- CFG: Spring @ConfigurationProperties — getters/setters are required for
+         property binding; Spring mutates the returned inner object for nested
+         properties. Defensive copy would break binding. -->
+    <Match>
+        <Class name="chat.giga.springai.autoconfigure.GigaChatChatProperties"/>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <Match>
+        <Class name="chat.giga.springai.autoconfigure.GigaChatChatProperties"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <Class name="chat.giga.springai.autoconfigure.GigaChatChatProperties$Options"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <Class name="chat.giga.springai.autoconfigure.GigaChatEmbeddingProperties"/>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <Match>
+        <Class name="chat.giga.springai.autoconfigure.GigaChatEmbeddingProperties"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+
 </FindBugsFilter>
