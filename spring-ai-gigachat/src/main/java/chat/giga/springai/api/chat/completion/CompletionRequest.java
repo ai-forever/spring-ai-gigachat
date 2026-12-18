@@ -19,6 +19,8 @@ package chat.giga.springai.api.chat.completion;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonRawValue;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -131,7 +133,15 @@ public class CompletionRequest {
             @JsonProperty("description") String description,
             @JsonProperty("parameters") @JsonRawValue String parameters,
             @JsonProperty("few_shot_examples") List<FewShotExample> fewShotExamples,
-            @JsonProperty("return_parameters") @JsonRawValue String returnParameters) {}
+            @JsonProperty("return_parameters") @JsonRawValue String returnParameters) {
+
+        @Override
+        public List<FewShotExample> fewShotExamples() {
+            return this.fewShotExamples == null
+                    ? null
+                    : Collections.unmodifiableList(new ArrayList<>(this.fewShotExamples));
+        }
+    }
 
     public record FewShotExample(
             @JsonProperty("request") String request,
