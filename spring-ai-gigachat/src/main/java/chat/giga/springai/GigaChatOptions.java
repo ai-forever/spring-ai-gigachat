@@ -20,6 +20,7 @@ import chat.giga.springai.api.chat.GigaChatApi;
 import chat.giga.springai.api.chat.completion.ResponseFormat;
 import chat.giga.springai.api.chat.param.FunctionCallParam;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -131,12 +132,12 @@ public class GigaChatOptions implements ToolCallingChatOptions, StructuredOutput
 
     @Override
     public @Nullable List<ToolCallback> getToolCallbacks() {
-        return this.toolCallbacks;
+        return this.toolCallbacks == null ? null : Collections.unmodifiableList(new ArrayList<>(this.toolCallbacks));
     }
 
     @Override
     public @Nullable Map<String, Object> getToolContext() {
-        return this.toolContext;
+        return this.toolContext == null ? null : Collections.unmodifiableMap(new HashMap<>(this.toolContext));
     }
 
     // Явный геттер: класс-уровневый Lombok @Getter не переносит @Nullable на возвращаемый тип под
