@@ -193,19 +193,12 @@ class GigaChatBearerTokenTest {
         @Issue("56")
         @Severity(SeverityLevel.CRITICAL)
         @DisplayName("Should need refresh when refresh time is reached")
-        @Description("Verify that token needs refresh after its refresh time has passed")
-        void shouldNeedRefreshAfterRefreshTime() throws InterruptedException {
-            // Given
-            var shortLifetime = 200L; // 200ms lifetime
-            var expiresAt = System.currentTimeMillis() + shortLifetime;
-            var token = new GigaChatBearerToken(VALID_TOKEN, expiresAt);
+        @Description("Verify that token needs refresh at and after its refresh time")
+        void shouldNeedRefreshAtAndAfterRefreshTime() {
+            var token = new GigaChatBearerToken(VALID_TOKEN, System.currentTimeMillis() + ONE_HOUR_MS);
 
-            // When - wait for 95% of lifetime + small buffer
-            Thread.sleep((long) (shortLifetime * 0.95) + 50);
-            var needsRefresh = token.needsRefresh();
-
-            // Then
-            assertTrue(needsRefresh, "Token should need refresh after refresh time has passed");
+            assertTrue(token.needsRefresh(token.refreshTime()));
+            assertTrue(token.needsRefresh(token.refreshTime() + 1));
         }
 
         @Test
@@ -213,24 +206,10 @@ class GigaChatBearerTokenTest {
         @Severity(SeverityLevel.CRITICAL)
         @DisplayName("Should not need refresh before refresh time")
         @Description("Verify that token does not need refresh before its refresh time")
-        void shouldNotNeedRefreshBeforeRefreshTime() throws InterruptedException {
-            // Given
-            var lifetime = 10_000L; // 10 seconds lifetime instead of 1 minute
-            var expiresAt = System.currentTimeMillis() + lifetime;
-            var token = new GigaChatBearerToken(VALID_TOKEN, expiresAt);
+        void shouldNotNeedRefreshBeforeRefreshTime() {
+            var token = new GigaChatBearerToken(VALID_TOKEN, System.currentTimeMillis() + ONE_HOUR_MS);
 
-            // When - wait for half of 95% lifetime (47.5% of total lifetime)
-            var waitTime = (long) (lifetime * 0.95 * 0.5);
-            Thread.sleep(waitTime);
-            var needsRefresh = token.needsRefresh();
-
-            // Then
-            assertFalse(
-                    needsRefresh,
-                    String.format(
-                            "Token should not need refresh before refresh time is reached. "
-                                    + "Waited %d ms (%.1f%% of lifetime), refresh time is at %.1f%% of lifetime",
-                            waitTime, (waitTime * 100.0 / lifetime), 95.0));
+            assertFalse(token.needsRefresh(token.refreshTime() - 1));
         }
 
         @Test
@@ -302,20 +281,14 @@ class GigaChatBearerTokenTest {
         @Test
         @Issue("56")
         @Severity(SeverityLevel.CRITICAL)
-        @DisplayName("Should be expired after expiration time")
-        @Description("Verify that token is marked as expired after its expiration time has passed")
-        void shouldBeExpiredAfterExpirationTime() throws InterruptedException {
-            // Given
-            var shortLifetime = 100L;
-            var expiresAt = System.currentTimeMillis() + shortLifetime;
-            var token = new GigaChatBearerToken(VALID_TOKEN, expiresAt);
+        @DisplayName("Should become expired exactly at expiration time")
+        @Description("Check expiration immediately before, at and after the expiration time")
+        void shouldExpireExactlyAtExpirationTime() {
+            var token = new GigaChatBearerToken(VALID_TOKEN, System.currentTimeMillis() + ONE_HOUR_MS);
 
-            // When
-            Thread.sleep(shortLifetime + 50);
-            var isExpired = token.isExpired();
-
-            // Then
-            assertTrue(isExpired, "Token should be expired after expiration time has passed");
+            assertFalse(token.isExpired(token.expiresAt() - 1));
+            assertTrue(token.isExpired(token.expiresAt()));
+            assertTrue(token.isExpired(token.expiresAt() + 1));
         }
 
         @Test
@@ -323,18 +296,11 @@ class GigaChatBearerTokenTest {
         @Severity(SeverityLevel.NORMAL)
         @DisplayName("Should need refresh before becoming expired")
         @Description("Verify that token needs refresh before it actually expires (at 95% of lifetime)")
-        void shouldNeedRefreshBeforeExpiration() throws InterruptedException {
-            // Given
-            var lifetime = 500L;
-            var expiresAt = System.currentTimeMillis() + lifetime;
-            var token = new GigaChatBearerToken(VALID_TOKEN, expiresAt);
+        void shouldNeedRefreshBeforeExpiration() {
+            var token = new GigaChatBearerToken(VALID_TOKEN, System.currentTimeMillis() + ONE_HOUR_MS);
 
-            // When - wait for 96% of lifetime (past refresh time, before expiration)
-            Thread.sleep((long) (lifetime * 0.96));
-
-            // Then
-            assertTrue(token.needsRefresh(), "Token should need refresh at 96% of lifetime");
-            assertFalse(token.isExpired(), "Token should not be expired yet at 96% of lifetime");
+            assertTrue(token.needsRefresh(token.refreshTime()));
+            assertFalse(token.isExpired(token.refreshTime()));
         }
     }
 

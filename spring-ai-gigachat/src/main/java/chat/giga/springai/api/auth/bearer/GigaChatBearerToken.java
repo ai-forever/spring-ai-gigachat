@@ -124,7 +124,11 @@ public record GigaChatBearerToken(String accessToken, long expiresAt, long refre
      * @return true if current time is at or past the refresh time
      */
     public boolean needsRefresh() {
-        return System.currentTimeMillis() >= refreshTime;
+        return needsRefresh(System.currentTimeMillis());
+    }
+
+    boolean needsRefresh(final long currentTime) {
+        return currentTime >= refreshTime;
     }
 
     /**
@@ -137,7 +141,11 @@ public record GigaChatBearerToken(String accessToken, long expiresAt, long refre
      * @return true if current time is at or past the expiration time
      */
     public boolean isExpired() {
-        return System.currentTimeMillis() >= expiresAt;
+        return isExpired(System.currentTimeMillis());
+    }
+
+    boolean isExpired(final long currentTime) {
+        return currentTime >= expiresAt;
     }
 
     /**
