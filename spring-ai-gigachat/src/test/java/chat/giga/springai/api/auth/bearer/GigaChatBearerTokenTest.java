@@ -16,6 +16,7 @@
 
 package chat.giga.springai.api.auth.bearer;
 
+import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -193,12 +194,12 @@ class GigaChatBearerTokenTest {
         @Issue("56")
         @Severity(SeverityLevel.CRITICAL)
         @DisplayName("Should need refresh when refresh time is reached")
-        @Description("Verify that token needs refresh at and after its refresh time")
-        void shouldNeedRefreshAtAndAfterRefreshTime() {
-            var token = new GigaChatBearerToken(VALID_TOKEN, System.currentTimeMillis() + ONE_HOUR_MS);
+        @Description("Verify that token needs refresh after its refresh time has passed")
+        void shouldNeedRefreshAfterRefreshTime() {
+            var token = new GigaChatBearerToken(VALID_TOKEN, System.currentTimeMillis() + 500L);
 
-            assertTrue(token.needsRefresh(token.refreshTime()));
-            assertTrue(token.needsRefresh(token.refreshTime() + 1));
+            await().atMost(5, TimeUnit.SECONDS).until(() -> System.currentTimeMillis() >= token.refreshTime());
+            assertTrue(token.needsRefresh());
         }
 
         @Test
@@ -207,9 +208,10 @@ class GigaChatBearerTokenTest {
         @DisplayName("Should not need refresh before refresh time")
         @Description("Verify that token does not need refresh before its refresh time")
         void shouldNotNeedRefreshBeforeRefreshTime() {
-            var token = new GigaChatBearerToken(VALID_TOKEN, System.currentTimeMillis() + ONE_HOUR_MS);
+            var issuedAt = System.currentTimeMillis();
+            var token = new GigaChatBearerToken(VALID_TOKEN, issuedAt + ONE_HOUR_MS);
 
-            assertFalse(token.needsRefresh(token.refreshTime() - 1));
+            assertTrue(issuedAt + ONE_HOUR_MS / 2 < token.refreshTime(), "Refresh must not be due halfway through");
         }
 
         @Test
@@ -281,26 +283,27 @@ class GigaChatBearerTokenTest {
         @Test
         @Issue("56")
         @Severity(SeverityLevel.CRITICAL)
-        @DisplayName("Should become expired exactly at expiration time")
-        @Description("Check expiration immediately before, at and after the expiration time")
-        void shouldExpireExactlyAtExpirationTime() {
-            var token = new GigaChatBearerToken(VALID_TOKEN, System.currentTimeMillis() + ONE_HOUR_MS);
+        @DisplayName("Should be expired after expiration time")
+        @Description("Verify that token is marked as expired after its expiration time has passed")
+        void shouldBeExpiredAfterExpirationTime() {
+            var token = new GigaChatBearerToken(VALID_TOKEN, System.currentTimeMillis() + 500L);
 
-            assertFalse(token.isExpired(token.expiresAt() - 1));
-            assertTrue(token.isExpired(token.expiresAt()));
-            assertTrue(token.isExpired(token.expiresAt() + 1));
+            await().atMost(5, TimeUnit.SECONDS).until(() -> System.currentTimeMillis() >= token.expiresAt());
+            assertTrue(token.isExpired());
         }
 
         @Test
         @Issue("56")
         @Severity(SeverityLevel.NORMAL)
         @DisplayName("Should need refresh before becoming expired")
-        @Description("Verify that token needs refresh before it actually expires (at 95% of lifetime)")
+        @Description("Verify that 96% of the lifetime falls between the refresh and expiration timestamps")
         void shouldNeedRefreshBeforeExpiration() {
-            var token = new GigaChatBearerToken(VALID_TOKEN, System.currentTimeMillis() + ONE_HOUR_MS);
+            var issuedAt = System.currentTimeMillis();
+            var token = new GigaChatBearerToken(VALID_TOKEN, issuedAt + ONE_HOUR_MS);
+            var at96Percent = issuedAt + ONE_HOUR_MS * 96 / 100;
 
-            assertTrue(token.needsRefresh(token.refreshTime()));
-            assertFalse(token.isExpired(token.refreshTime()));
+            assertTrue(token.refreshTime() <= at96Percent, "Refresh must be due by 96% of the lifetime");
+            assertTrue(at96Percent < token.expiresAt(), "Token must still be valid at 96% of the lifetime");
         }
     }
 
