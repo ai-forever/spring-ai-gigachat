@@ -17,6 +17,7 @@
 package chat.giga.springai.api.chat;
 
 import static chat.giga.springai.GigaChatModel.DEFAULT_MODEL_NAME;
+import static chat.giga.springai.GigaChatTestClient.api;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.emptyOrNullString;
@@ -26,61 +27,21 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 
-import chat.giga.springai.api.GigaChatApiProperties;
-import chat.giga.springai.api.auth.GigaChatApiScope;
-import chat.giga.springai.api.auth.GigaChatAuthProperties;
 import chat.giga.springai.api.chat.completion.CompletionRequest;
 import chat.giga.springai.api.chat.completion.CompletionResponse;
 import chat.giga.springai.api.chat.models.ModelsResponse;
 import java.util.List;
-import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
 
 @Slf4j
 public class GigaChatApiIT {
-    private static final GigaChatApi gigaChatApi;
-    private static final GigaChatApi gigaChatApi2;
-
-    static {
-        GigaChatApiProperties oldApiProperties = GigaChatApiProperties.builder()
-                .auth(GigaChatAuthProperties.builder()
-                        .scope(GigaChatApiScope.valueOf(System.getenv("GIGACHAT_API_SCOPE")))
-                        .unsafeSsl(true)
-                        .bearer(GigaChatAuthProperties.Bearer.builder()
-                                .clientId(System.getenv("GIGACHAT_API_CLIENT_ID"))
-                                .clientSecret(System.getenv("GIGACHAT_API_CLIENT_SECRET"))
-                                .build())
-                        .build())
-                .build();
-        gigaChatApi = new GigaChatApi(oldApiProperties);
-
-        GigaChatApiProperties newApiProperties = GigaChatApiProperties.builder()
-                .auth(GigaChatAuthProperties.builder()
-                        .scope(GigaChatApiScope.valueOf(System.getenv("GIGACHAT_API_SCOPE")))
-                        .unsafeSsl(true)
-                        .bearer(GigaChatAuthProperties.Bearer.builder()
-                                .clientId(System.getenv("GIGACHAT_API_CLIENT_ID"))
-                                .clientSecret(System.getenv("GIGACHAT_API_CLIENT_SECRET"))
-                                .build())
-                        .build())
-                .build();
-        gigaChatApi2 = new GigaChatApi(newApiProperties);
-    }
-
-    public static Stream<Arguments> gigaChatApiProvider() {
-        return Stream.of(Arguments.of(gigaChatApi), Arguments.of(gigaChatApi2));
-    }
-
-    @ParameterizedTest
-    @MethodSource("gigaChatApiProvider")
+    @Test
     @DisplayName("Тест проверяет корректное получение списка моделей")
-    void modelsTest(GigaChatApi gigaChatApi) {
-        final ResponseEntity<ModelsResponse> response = gigaChatApi.models();
+    void modelsTest() {
+        final ResponseEntity<ModelsResponse> response = api().models();
 
         assertThat(response.getStatusCode().value(), is(200));
         assertThat(response.getBody(), is(not(nullValue())));
@@ -89,10 +50,9 @@ public class GigaChatApiIT {
         assertThat(response.getBody().getData(), everyItem(hasProperty("id")));
     }
 
-    @ParameterizedTest
-    @MethodSource("gigaChatApiProvider")
+    @Test
     @DisplayName("Авторизация и проверка /chat/completions")
-    void authAndChatTest(GigaChatApi gigaChatApi) {
+    void authAndChatTest() {
         final CompletionRequest chatRequest = CompletionRequest.builder()
                 .model(DEFAULT_MODEL_NAME)
                 .messages(List.of(CompletionRequest.Message.builder()
@@ -101,7 +61,7 @@ public class GigaChatApiIT {
                         .build()))
                 .build();
 
-        final ResponseEntity<CompletionResponse> response = gigaChatApi.chatCompletionEntity(chatRequest);
+        final ResponseEntity<CompletionResponse> response = api().chatCompletionEntity(chatRequest);
 
         assertThat(response.getStatusCode().value(), is(200));
         assertThat(response.getBody(), is(not(nullValue())));
@@ -123,7 +83,7 @@ public class GigaChatApiIT {
                 .build();
 
         final List<CompletionResponse> streamedResponse =
-                gigaChatApi.chatCompletionStream(asyncChatRequest).collectList().block();
+                api().chatCompletionStream(asyncChatRequest).collectList().block();
 
         assertThat(streamedResponse, is(not(nullValue())));
         assertThat(streamedResponse, is(not(empty())));

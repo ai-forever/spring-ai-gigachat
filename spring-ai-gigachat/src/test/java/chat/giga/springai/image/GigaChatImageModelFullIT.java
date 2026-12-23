@@ -16,12 +16,9 @@
 
 package chat.giga.springai.image;
 
+import static chat.giga.springai.GigaChatTestClient.api;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import chat.giga.springai.api.GigaChatApiProperties;
-import chat.giga.springai.api.auth.GigaChatApiScope;
-import chat.giga.springai.api.auth.GigaChatAuthProperties;
-import chat.giga.springai.api.chat.GigaChatApi;
 import io.micrometer.observation.ObservationRegistry;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
@@ -40,18 +37,8 @@ import org.springframework.ai.retry.RetryUtils;
 class GigaChatImageModelFullIT {
 
     private static GigaChatImageModel imageModel(GigaChatImageOptions options) {
-        GigaChatApiProperties properties = GigaChatApiProperties.builder()
-                .auth(GigaChatAuthProperties.builder()
-                        .scope(GigaChatApiScope.valueOf(System.getenv("GIGACHAT_API_SCOPE")))
-                        .unsafeSsl(true)
-                        .bearer(GigaChatAuthProperties.Bearer.builder()
-                                .clientId(System.getenv("GIGACHAT_API_CLIENT_ID"))
-                                .clientSecret(System.getenv("GIGACHAT_API_CLIENT_SECRET"))
-                                .build())
-                        .build())
-                .build();
         return new GigaChatImageModel(
-                new GigaChatApi(properties), options, ObservationRegistry.NOOP, RetryUtils.DEFAULT_RETRY_TEMPLATE);
+                api(), options, ObservationRegistry.NOOP, RetryUtils.DEFAULT_RETRY_TEMPLATE);
     }
 
     @Test

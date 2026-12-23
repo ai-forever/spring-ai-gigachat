@@ -14,32 +14,25 @@
  * limitations under the License.
  */
 
-package chat.giga.springai.extension;
+package chat.giga.springai;
 
 import chat.giga.springai.api.GigaChatApiProperties;
 import chat.giga.springai.api.auth.GigaChatApiScope;
 import chat.giga.springai.api.auth.GigaChatAuthProperties;
-import lombok.SneakyThrows;
-import org.junit.jupiter.api.extension.ExtensionContext;
-import org.junit.jupiter.api.extension.ParameterContext;
-import org.junit.jupiter.api.extension.ParameterResolver;
+import chat.giga.springai.api.chat.GigaChatApi;
 
-/**
- * Расширение предоставляет параметры для авторизации
- *
- */
-public class GigaChatTestPropertiesExtension implements ParameterResolver {
+/** Live tests use the same credentials and scope, so one client can cache and refresh the bearer token. */
+public final class GigaChatTestClient {
+    private static final GigaChatApi API = createApi();
 
-    @Override
-    @SneakyThrows
-    public boolean supportsParameter(ParameterContext parameterContext, ExtensionContext extensionContext) {
-        return parameterContext.getParameter().getType().equals(GigaChatApiProperties.class);
+    private GigaChatTestClient() {}
+
+    public static GigaChatApi api() {
+        return API;
     }
 
-    @Override
-    @SneakyThrows
-    public Object resolveParameter(ParameterContext parameterContext, ExtensionContext extensionContext) {
-        return GigaChatApiProperties.builder()
+    private static GigaChatApi createApi() {
+        GigaChatApiProperties properties = GigaChatApiProperties.builder()
                 .auth(GigaChatAuthProperties.builder()
                         .scope(GigaChatApiScope.valueOf(System.getenv("GIGACHAT_API_SCOPE")))
                         .unsafeSsl(true)
@@ -49,5 +42,6 @@ public class GigaChatTestPropertiesExtension implements ParameterResolver {
                                 .build())
                         .build())
                 .build();
+        return new GigaChatApi(properties);
     }
 }
