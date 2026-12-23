@@ -37,8 +37,7 @@ import org.springframework.ai.retry.RetryUtils;
 class GigaChatImageModelFullIT {
 
     private static GigaChatImageModel imageModel(GigaChatImageOptions options) {
-        return new GigaChatImageModel(
-                api(), options, ObservationRegistry.NOOP, RetryUtils.DEFAULT_RETRY_TEMPLATE);
+        return new GigaChatImageModel(api(), options, ObservationRegistry.NOOP, RetryUtils.DEFAULT_RETRY_TEMPLATE);
     }
 
     @Test

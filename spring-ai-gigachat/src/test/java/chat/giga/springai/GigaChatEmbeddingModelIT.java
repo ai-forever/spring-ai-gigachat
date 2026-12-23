@@ -114,11 +114,7 @@ class GigaChatEmbeddingModelIT {
                 .withModel(EmbeddingsModel.EMBEDDINGS_GIGA_R.getName())
                 .build();
         GigaChatEmbeddingModel model = new GigaChatEmbeddingModel(
-                api(),
-                options,
-                RetryUtils.DEFAULT_RETRY_TEMPLATE,
-                ObservationRegistry.NOOP,
-                MetadataMode.EMBED);
+                api(), options, RetryUtils.DEFAULT_RETRY_TEMPLATE, ObservationRegistry.NOOP, MetadataMode.EMBED);
 
         EmbeddingResponse response = model.call(new EmbeddingRequest(List.of("тест"), null));
         assertThat(response.getResults()).hasSize(1);
