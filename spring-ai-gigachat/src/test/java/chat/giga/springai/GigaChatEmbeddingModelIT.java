@@ -16,12 +16,9 @@
 
 package chat.giga.springai;
 
+import static chat.giga.springai.GigaChatTestClient.api;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import chat.giga.springai.api.GigaChatApiProperties;
-import chat.giga.springai.api.auth.GigaChatApiScope;
-import chat.giga.springai.api.auth.GigaChatAuthProperties;
-import chat.giga.springai.api.chat.GigaChatApi;
 import chat.giga.springai.api.chat.embedding.EmbeddingsModel;
 import io.micrometer.observation.ObservationRegistry;
 import java.util.List;
@@ -42,22 +39,11 @@ import org.springframework.ai.retry.RetryUtils;
 class GigaChatEmbeddingModelIT {
 
     private static GigaChatEmbeddingModel embeddingModel(MetadataMode metadataMode) {
-        GigaChatApiProperties properties = GigaChatApiProperties.builder()
-                .auth(GigaChatAuthProperties.builder()
-                        .scope(GigaChatApiScope.valueOf(System.getenv("GIGACHAT_API_SCOPE")))
-                        .unsafeSsl(true)
-                        .bearer(GigaChatAuthProperties.Bearer.builder()
-                                .clientId(System.getenv("GIGACHAT_API_CLIENT_ID"))
-                                .clientSecret(System.getenv("GIGACHAT_API_CLIENT_SECRET"))
-                                .build())
-                        .build())
-                .build();
-        GigaChatApi api = new GigaChatApi(properties);
         GigaChatEmbeddingOptions options = GigaChatEmbeddingOptions.builder()
                 .withModel(EmbeddingsModel.EMBEDDINGS.getName())
                 .build();
         return new GigaChatEmbeddingModel(
-                api, options, RetryUtils.DEFAULT_RETRY_TEMPLATE, ObservationRegistry.NOOP, metadataMode);
+                api(), options, RetryUtils.DEFAULT_RETRY_TEMPLATE, ObservationRegistry.NOOP, metadataMode);
     }
 
     @Test
@@ -124,25 +110,11 @@ class GigaChatEmbeddingModelIT {
     @Test
     @DisplayName("Параметр model: EmbeddingsGigaR (другая размерность) работает на реальном API")
     void embeddingsGigaR_model() {
-        GigaChatApiProperties properties = GigaChatApiProperties.builder()
-                .auth(GigaChatAuthProperties.builder()
-                        .scope(GigaChatApiScope.valueOf(System.getenv("GIGACHAT_API_SCOPE")))
-                        .unsafeSsl(true)
-                        .bearer(GigaChatAuthProperties.Bearer.builder()
-                                .clientId(System.getenv("GIGACHAT_API_CLIENT_ID"))
-                                .clientSecret(System.getenv("GIGACHAT_API_CLIENT_SECRET"))
-                                .build())
-                        .build())
-                .build();
         GigaChatEmbeddingOptions options = GigaChatEmbeddingOptions.builder()
                 .withModel(EmbeddingsModel.EMBEDDINGS_GIGA_R.getName())
                 .build();
         GigaChatEmbeddingModel model = new GigaChatEmbeddingModel(
-                new GigaChatApi(properties),
-                options,
-                RetryUtils.DEFAULT_RETRY_TEMPLATE,
-                ObservationRegistry.NOOP,
-                MetadataMode.EMBED);
+                api(), options, RetryUtils.DEFAULT_RETRY_TEMPLATE, ObservationRegistry.NOOP, MetadataMode.EMBED);
 
         EmbeddingResponse response = model.call(new EmbeddingRequest(List.of("тест"), null));
         assertThat(response.getResults()).hasSize(1);

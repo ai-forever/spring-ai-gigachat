@@ -16,12 +16,10 @@
 
 package chat.giga.springai;
 
+import static chat.giga.springai.GigaChatTestClient.api;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import chat.giga.springai.api.GigaChatApiProperties;
 import chat.giga.springai.api.GigaChatInternalProperties;
-import chat.giga.springai.api.auth.GigaChatApiScope;
-import chat.giga.springai.api.auth.GigaChatAuthProperties;
 import chat.giga.springai.api.chat.GigaChatApi;
 import chat.giga.springai.api.chat.param.FunctionCallParam;
 import chat.giga.springai.tool.GigaTools;
@@ -44,20 +42,6 @@ import org.springframework.util.MimeTypeUtils;
  */
 @Slf4j
 class GigaChatModelFullIT {
-
-    private static GigaChatApi api() {
-        GigaChatApiProperties properties = GigaChatApiProperties.builder()
-                .auth(GigaChatAuthProperties.builder()
-                        .scope(GigaChatApiScope.valueOf(System.getenv("GIGACHAT_API_SCOPE")))
-                        .unsafeSsl(true)
-                        .bearer(GigaChatAuthProperties.Bearer.builder()
-                                .clientId(System.getenv("GIGACHAT_API_CLIENT_ID"))
-                                .clientSecret(System.getenv("GIGACHAT_API_CLIENT_SECRET"))
-                                .build())
-                        .build())
-                .build();
-        return new GigaChatApi(properties);
-    }
 
     private static GigaChatModel model(GigaChatOptions options) {
         return GigaChatModel.builder()

@@ -16,23 +16,19 @@
 
 package chat.giga.springai;
 
+import static chat.giga.springai.GigaChatTestClient.api;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import chat.giga.springai.api.GigaChatApiProperties;
 import chat.giga.springai.api.GigaChatInternalProperties;
-import chat.giga.springai.api.chat.GigaChatApi;
-import chat.giga.springai.extension.GigaChatTestPropertiesExtension;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.ai.chat.client.AdvisorParams;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.converter.BeanOutputConverter;
 
 /** Live verification of the native v1 response format; credentials come from the environment. */
-@ExtendWith(GigaChatTestPropertiesExtension.class)
 @EnabledIfEnvironmentVariable(named = "GIGACHAT_API_CLIENT_ID", matches = ".+")
 @EnabledIfEnvironmentVariable(named = "GIGACHAT_API_CLIENT_SECRET", matches = ".+")
 @EnabledIfEnvironmentVariable(named = "GIGACHAT_API_SCOPE", matches = ".+")
@@ -43,9 +39,9 @@ class GigaChatStructuredOutputIT {
 
     public record Order(String item, int quantity, int total) {}
 
-    private GigaChatModel model(GigaChatApiProperties properties) {
+    private GigaChatModel model() {
         return GigaChatModel.builder()
-                .gigaChatApi(new GigaChatApi(properties))
+                .gigaChatApi(api())
                 .defaultOptions(GigaChatOptions.builder()
                         .model("GigaChat-2-Max")
                         .temperature(0.1)
@@ -56,8 +52,8 @@ class GigaChatStructuredOutputIT {
     }
 
     @Test
-    void nativeEntity(GigaChatApiProperties properties) {
-        Order order = ChatClient.create(model(properties))
+    void nativeEntity() {
+        Order order = ChatClient.create(model())
                 .prompt()
                 .user(PROMPT)
                 .call()
@@ -66,8 +62,8 @@ class GigaChatStructuredOutputIT {
     }
 
     @Test
-    void nativeAdvisorParameter(GigaChatApiProperties properties) {
-        Order order = ChatClient.create(model(properties))
+    void nativeAdvisorParameter() {
+        Order order = ChatClient.create(model())
                 .prompt()
                 .advisors(AdvisorParams.ENABLE_NATIVE_STRUCTURED_OUTPUT)
                 .user(PROMPT)
@@ -77,8 +73,8 @@ class GigaChatStructuredOutputIT {
     }
 
     @Test
-    void nativeDefaultAdvisorParameter(GigaChatApiProperties properties) {
-        var client = ChatClient.builder(model(properties))
+    void nativeDefaultAdvisorParameter() {
+        var client = ChatClient.builder(model())
                 .defaultAdvisors(AdvisorParams.ENABLE_NATIVE_STRUCTURED_OUTPUT)
                 .build();
         Order order = client.prompt().user(PROMPT).call().entity(Order.class);
@@ -86,9 +82,9 @@ class GigaChatStructuredOutputIT {
     }
 
     @Test
-    void nativeStreaming(GigaChatApiProperties properties) {
+    void nativeStreaming() {
         var converter = new BeanOutputConverter<>(Order.class);
-        String content = model(properties).stream(new Prompt(
+        String content = model().stream(new Prompt(
                         PROMPT,
                         GigaChatOptions.builder()
                                 .outputSchema(converter.getJsonSchema())
